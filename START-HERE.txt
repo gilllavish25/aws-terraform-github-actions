@@ -1,0 +1,6 @@
+GUVI Project 03 starter scaffold.
+1. Extract this folder.
+2. Create your own GitHub repository and push these files.
+3. Bootstrap the remote-state bucket and configure GitHub OIDC + production approval as described in README.md.
+4. Run the workflow and verify the AWS resources and web URL.
+No AWS resources have been created by generating this archive.
