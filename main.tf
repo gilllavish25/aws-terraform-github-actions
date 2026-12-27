@@ -5,20 +5,20 @@ data "aws_availability_zones" "available" {
 module "networking" {
   source = "./modules/networking"
 
-  name_prefix          = "guvi-project03-${var.environment}"
-  vpc_cidr             = var.vpc_cidr
-  public_subnet_cidrs  = var.public_subnet_cidrs
-  availability_zones   = slice(data.aws_availability_zones.available.names, 0, 2)
-  allowed_http_cidrs   = var.allowed_http_cidrs
+  name_prefix         = "guvi-project03-${var.environment}"
+  vpc_cidr            = var.vpc_cidr
+  public_subnet_cidrs = var.public_subnet_cidrs
+  availability_zones  = slice(data.aws_availability_zones.available.names, 0, 2)
+  allowed_http_cidrs  = var.allowed_http_cidrs
 }
 
 module "compute" {
   source = "./modules/compute"
 
-  name_prefix   = "guvi-project03-${var.environment}"
-  ami_id        = var.ami_id
-  instance_type = var.instance_type
-  subnet_id     = module.networking.public_subnet_ids[0]
+  name_prefix       = "guvi-project03-${var.environment}"
+  ami_id            = var.ami_id
+  instance_type     = var.instance_type
+  subnet_id         = module.networking.public_subnet_ids[0]
   security_group_id = module.networking.web_security_group_id
 }
 

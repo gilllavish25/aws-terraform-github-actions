@@ -7,6 +7,7 @@
 crash.log
 crash.*.log
 *.hcl
+!.terraform.lock.hcl
 !backend.hcl.example
 
 # Local variable files may contain environment-specific values
@@ -29,3 +30,4 @@ override.tf.json
 .idea/
 .DS_Store
 Thumbs.db
+
