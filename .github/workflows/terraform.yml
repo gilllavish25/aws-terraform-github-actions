@@ -1,15 +1,10 @@
+
 name: Terraform Infrastructure
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "**.tf"
-      - "modules/**"
-      - ".github/workflows/terraform.yml"
-      - "terraform.tfvars.example"
-  pull_request:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -17,6 +12,7 @@ permissions:
 
 env:
   TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
   TF_VERSION: "1.10.5"
   AWS_REGION: ${{ vars.AWS_REGION }}
   TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -28,6 +24,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,15 +56,14 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -input=false -out=tfplan
+        run: terraform plan -input=false -lock-timeout=5m -out=tfplan
 
       - name: Upload Terraform Plan Artifact
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: terraform-plan
           path: tfplan
-          retention-days: 1
+          retention-days: 5
           if-no-files-found: error
 
   apply:
@@ -75,11 +71,14 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: plan
     runs-on: ubuntu-latest
-    environment: production
+    environment:
+      name: production
+
     permissions:
       contents: read
       id-token: write
       actions: read
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -111,23 +110,213 @@ jobs:
           path: .
 
       - name: Terraform Apply
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply -input=false -auto-approve -lock-timeout=5m tfplan
 
       - name: Terraform Outputs
         run: terraform output
 
+      - name: Validate Terraform Outputs
+        run: |
+          set -euo pipefail
+
+          for output_name in \
+            vpc_id \
+            ec2_instance_id \
+            elastic_ip \
+            application_url \
+            s3_bucket_name \
+            iam_role_name \
+            security_group_id
+          do
+            value="$(terraform output -raw "$output_name")"
+            if [[ -z "$value" ]]; then
+              echo "Missing Terraform output: $output_name"
+              exit 1
+            fi
+            echo "Verified output: $output_name"
+          done
+
+          terraform output -json public_subnet_ids | jq -e 'length == 2'
+
       - name: Infrastructure Validation
         run: |
+          set -euo pipefail
+
+          VPC_ID="$(terraform output -raw vpc_id)"
+          EC2_INSTANCE_ID="$(terraform output -raw ec2_instance_id)"
+          ELASTIC_IP="$(terraform output -raw elastic_ip)"
           APP_URL="$(terraform output -raw application_url)"
-          echo "Checking ${APP_URL}"
+          APP_BUCKET="$(terraform output -raw s3_bucket_name)"
+          IAM_ROLE_NAME="$(terraform output -raw iam_role_name)"
+          SG_ID="$(terraform output -raw security_group_id)"
+
+          SUBNET_IDS_JSON="$(terraform output -json public_subnet_ids)"
+          mapfile -t SUBNET_IDS < <(jq -r '.[]' <<< "$SUBNET_IDS_JSON")
+
+          if [[ "${#SUBNET_IDS[@]}" -ne 2 ]]; then
+            echo "Expected exactly two public subnets."
+            exit 1
+          fi
+
+          PROFILE_NAME="${IAM_ROLE_NAME%-ec2-role}-instance-profile"
+
+          echo "Checking VPC..."
+          aws ec2 describe-vpcs \
+            --vpc-ids "$VPC_ID" \
+            --output json |
+            jq -e --arg id "$VPC_ID" \
+              '.Vpcs | length == 1 and .[0].VpcId == $id and .[0].State == "available"'
+
+          echo "Checking two public subnets..."
+          aws ec2 describe-subnets \
+            --subnet-ids "${SUBNET_IDS[@]}" \
+            --output json |
+            jq -e --arg vpc "$VPC_ID" '
+              (.Subnets | length) == 2 and
+              ([.Subnets[].AvailabilityZone] | unique | length) == 2 and
+              all(.Subnets[]; .VpcId == $vpc and .MapPublicIpOnLaunch == true)
+            '
+
+          echo "Checking Internet Gateway..."
+          aws ec2 describe-internet-gateways \
+            --filters "Name=attachment.vpc-id,Values=${VPC_ID}" \
+            --output json |
+            jq -e --arg vpc "$VPC_ID" '
+              any(.InternetGateways[];
+                any(.Attachments[]?;
+                  .VpcId == $vpc and .State == "available"
+                )
+              )
+            '
+
+          echo "Checking public route table and subnet associations..."
+          ROUTE_TABLES="$(aws ec2 describe-route-tables \
+            --filters "Name=vpc-id,Values=${VPC_ID}" \
+            --output json)"
+
+          jq -e \
+            --arg subnet1 "${SUBNET_IDS[0]}" \
+            --arg subnet2 "${SUBNET_IDS[1]}" '
+              any(.RouteTables[];
+                ([.Associations[]? | .SubnetId] | unique) as $associated |
+                ($associated | index($subnet1)) != null and
+                ($associated | index($subnet2)) != null and
+                any(.Routes[]?;
+                  .DestinationCidrBlock == "0.0.0.0/0" and
+                  (.GatewayId // "" | startswith("igw-")) and
+                  .State == "active"
+                )
+              )
+            ' <<< "$ROUTE_TABLES"
+
+          echo "Checking Security Group and HTTP-only ingress..."
+          aws ec2 describe-security-groups \
+            --group-ids "$SG_ID" \
+            --output json |
+            jq -e '
+              (.SecurityGroups | length) == 1 and
+              ([.SecurityGroups[0].IpPermissions[]?] | length) > 0 and
+              all(.SecurityGroups[0].IpPermissions[]?;
+                .IpProtocol == "tcp" and
+                .FromPort == 80 and
+                .ToPort == 80
+              )
+            '
+
+          echo "Checking IAM role..."
+          aws iam get-role \
+            --role-name "$IAM_ROLE_NAME" |
+            jq -e --arg name "$IAM_ROLE_NAME" '.Role.RoleName == $name'
+
+          echo "Checking EC2 instance profile..."
+          aws iam get-instance-profile \
+            --instance-profile-name "$PROFILE_NAME" |
+            jq -e --arg role "$IAM_ROLE_NAME" '
+              any(.InstanceProfile.Roles[]?; .RoleName == $role)
+            '
+
+          echo "Checking EC2 instance state and attached instance profile..."
+          aws ec2 describe-instances \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --output json |
+            jq -e \
+              --arg vpc "$VPC_ID" \
+              --arg profile "$PROFILE_NAME" '
+                [.Reservations[].Instances[]] as $instances |
+                ($instances | length) == 1 and
+                $instances[0].State.Name == "running" and
+                $instances[0].VpcId == $vpc and
+                ($instances[0].IamInstanceProfile.Arn |
+                  endswith("/" + $profile))
+              '
+
+          echo "Checking Elastic IP association..."
+          aws ec2 describe-addresses \
+            --public-ips "$ELASTIC_IP" \
+            --output json |
+            jq -e --arg instance "$EC2_INSTANCE_ID" '
+              any(.Addresses[];
+                .InstanceId == $instance and
+                .AssociationId != null
+              )
+            '
+
+          echo "Checking application S3 bucket versioning..."
+          VERSIONING="$(aws s3api get-bucket-versioning \
+            --bucket "$APP_BUCKET" \
+            --query Status \
+            --output text)"
+
+          test "$VERSIONING" = "Enabled"
+
+          echo "Checking application S3 encryption..."
+          ENCRYPTION="$(aws s3api get-bucket-encryption \
+            --bucket "$APP_BUCKET" \
+            --query 'ServerSideEncryptionConfiguration.Rules[0].ApplyServerSideEncryptionByDefault.SSEAlgorithm' \
+            --output text)"
+
+          test "$ENCRYPTION" = "AES256"
+
+          echo "Checking application S3 public-access protection..."
+          aws s3api get-public-access-block \
+            --bucket "$APP_BUCKET" \
+            --output json |
+            jq -e '
+              .PublicAccessBlockConfiguration |
+              .BlockPublicAcls == true and
+              .IgnorePublicAcls == true and
+              .BlockPublicPolicy == true and
+              .RestrictPublicBuckets == true
+            '
+
+          echo "Checking application S3 ownership controls..."
+          aws s3api get-bucket-ownership-controls \
+            --bucket "$APP_BUCKET" |
+            jq -e '
+              any(.OwnershipControls.Rules[]?;
+                .ObjectOwnership == "BucketOwnerEnforced"
+              )
+            '
+
+          echo "Checking application URL..."
+          if [[ "$APP_URL" != "http://${ELASTIC_IP}" ]]; then
+            echo "Application URL does not match the Elastic IP."
+            exit 1
+          fi
+
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error --max-time 10 "${APP_URL}/" >/tmp/project03.html; then
-              grep -q "GUVI Project 03" /tmp/project03.html
-              echo "Web server validation passed: ${APP_URL}"
-              exit 0
+            if curl --fail --silent --show-error \
+              --max-time 10 "${APP_URL}/" > /tmp/project03.html; then
+
+              if grep -q "GUVI Project 03" /tmp/project03.html; then
+                echo "Web server validation passed: ${APP_URL}"
+                exit 0
+              fi
             fi
-            echo "Waiting for EC2 user-data/Nginx setup (${attempt}/30)..."
+
+            echo "Waiting for Nginx setup (${attempt}/30)..."
             sleep 10
           done
+
           echo "Web server did not become ready in time."
           exit 1

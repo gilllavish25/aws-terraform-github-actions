@@ -4,6 +4,7 @@
 *.tfstate.*
 *.tfstate.backup
 *.tfplan
+tfplan
 crash.log
 crash.*.log
 *.hcl
