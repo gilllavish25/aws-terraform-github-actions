@@ -1,50 +1,278 @@
 
-# GUVI Project 03 — AWS Infrastructure Automation Using Terraform & GitHub Actions
+<div align="center">
 
-Automate AWS infrastructure provisioning with reusable Terraform modules and a GitHub Actions pipeline that formats, initializes, validates, plans, uploads a reviewable plan artifact, waits for authorized approval, applies the approved plan, prints outputs, and validates the deployed infrastructure.
+# ☁️ AWS Infrastructure Automation
+### Terraform · GitHub Actions · AWS · DevOps
 
-## Architecture
+**Infrastructure as Code | Automated CI/CD | Cloud Infrastructure | Continuous Deployment**
+
+[![Terraform](https://img.shields.io/badge/Terraform-1.10.5-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io/)
+[![AWS](https://img.shields.io/badge/AWS-ap--south--1-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
+[![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-Deployed-FF9900?logo=amazonec2&logoColor=white)](https://aws.amazon.com/ec2/)
+[![Deployment](https://img.shields.io/badge/Deployment-Successful-2ea44f)](http://43.205.14.97/)
+
+<br/>
+
+## 🚀 Live Application
+
+# [🌐 Visit Live Application](http://43.205.14.97/)
+
+**http://43.205.14.97/**
+
+A custom Nginx landing page deployed on Amazon EC2 using Terraform and GitHub Actions.
+
+<br/>
+
+**Developed by [Lavish Gill](https://github.com/gilllavish25)**
+
+[GitHub Profile](https://github.com/gilllavish25) · [Source Code](https://github.com/gilllavish25/aws-terraform-github-actions)
+
+</div>
+
+---
+
+## 📌 Project Overview
+
+This project demonstrates automated AWS infrastructure provisioning using **Terraform** and an approval-controlled CI/CD pipeline using **GitHub Actions**.
+
+The infrastructure is defined as reusable Terraform modules and deployed into AWS. GitHub Actions automates the Terraform lifecycle, including formatting, initialization, validation, planning, artifact storage, manual approval, application and infrastructure verification.
+
+A custom Nginx landing page is hosted on an Amazon Linux 2023 EC2 instance and exposed publicly through an Elastic IP.
+
+The objective is to demonstrate practical DevOps capabilities, Infrastructure as Code, cloud networking, automated deployment, remote state management and AWS security fundamentals.
+
+## 🌐 Live Deployment
+
+| Deployment Detail | Value |
+|---|---|
+| Application URL | [http://43.205.14.97/](http://43.205.14.97/) |
+| AWS Region | Asia Pacific (Mumbai) — `ap-south-1` |
+| EC2 Instance Type | `t3.micro` |
+| EC2 Instance ID | `i-0a3dcfe1818a6d049` |
+| Elastic IP | `43.205.14.97` |
+| VPC ID | `vpc-0864355a9e3203472` |
+| Security Group | `sg-0b3e907a37cfec420` |
+| Application S3 Bucket | `guvi-project03-416651950443-ap-south-1` |
+| EC2 IAM Role | `guvi-project03-dev-ec2-role` |
+
+> **Note:** The deployed website currently uses HTTP. HTTPS/TLS has not been configured.
+
+---
+
+## 🏗️ System Architecture
+
+The following diagram illustrates the infrastructure deployment and automation workflow.
 
 ```mermaid
 flowchart TD
-    A[GitHub Push to main] --> B[GitHub Actions]
-    B --> C[Terraform Format]
-    C --> D[Terraform Init]
-    D --> E[Terraform Validate]
-    E --> F[Terraform Plan]
-    F --> G[Plan Artifact]
-    G --> H{Production Environment Approval}
-    H -->|Approved| I[Terraform Apply]
-    I --> J[VPC and Public Subnets]
-    I --> K[EC2 and Elastic IP]
-    I --> L[Secure Application S3 Bucket]
-    I --> M[IAM Role and Instance Profile]
-    K --> N[Nginx Landing Page]
-    I --> O[Terraform Outputs]
-    O --> P[AWS Infrastructure Validation]
-    P --> Q[Working Application URL]
+    A[Developer] --> B[GitHub Repository]
+    B --> C[GitHub Actions]
+    C --> D[Terraform Format]
+    D --> E[Terraform Init]
+    E --> F[Terraform Validate]
+    F --> G[Terraform Plan]
+    G --> H[Plan Artifact]
+    H --> I{Production Approval}
+    I -->|Approved| J[Terraform Apply]
+
+    J --> K[AWS Infrastructure]
+
+    K --> L[VPC]
+    K --> M[Two Public Subnets]
+    K --> N[Internet Gateway]
+    K --> O[Security Group]
+    K --> P[EC2 Instance]
+    K --> Q[Elastic IP]
+    K --> R[Application S3 Bucket]
+    K --> S[IAM Role and Instance Profile]
+
+    P --> T[Nginx Web Server]
+    Q --> U[Public Application URL]
+    T --> U
+    J --> V[Terraform Outputs]
+    V --> W[Infrastructure Validation]
 ```
 
-## Resources provisioned
+### AWS Networking Architecture
 
-- VPC with two public subnets in separate availability zones.
-- Internet Gateway, public route table and subnet associations.
-- Security Group allowing HTTP traffic only, with no inbound SSH rule.
-- Amazon Linux 2023 EC2 web server configured using Terraform User Data.
-- Elastic IP associated with the EC2 instance.
-- Application S3 bucket with versioning, AES-256 encryption, ownership controls and public access protection.
-- IAM role and instance profile for EC2.
-- Encrypted S3 remote Terraform state with native S3 lockfile (`use_lockfile = true`).
+| Component | Configuration |
+|---|---|
+| VPC CIDR | `10.30.0.0/16` |
+| Public Subnet 1 | `10.30.1.0/24` |
+| Availability Zone 1 | `ap-south-1a` |
+| Public Subnet 2 | `10.30.2.0/24` |
+| Availability Zone 2 | `ap-south-1b` |
+| Internet Gateway | Attached to project VPC |
+| Public Route Table | Routes internet traffic through IGW |
+| Inbound Web Traffic | TCP port 80 |
+| SSH Access | No inbound SSH rule |
 
-## Repository layout
+### Public Subnet Details
+
+| Subnet | Subnet ID | Availability Zone |
+|---|---|---|
+| Public Subnet 1 | `subnet-0050c03a7b661510a` | `ap-south-1a` |
+| Public Subnet 2 | `subnet-0e8ee13143f4244af` | `ap-south-1b` |
+
+The EC2 web server is deployed in the first public subnet.
+
+---
+
+## ⚙️ Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Terraform | Infrastructure as Code |
+| AWS VPC | Network isolation |
+| AWS EC2 | Application hosting |
+| AWS S3 | Application storage and remote Terraform state |
+| AWS IAM | Identity and access management |
+| AWS Elastic IP | Static public IPv4 address |
+| AWS Security Groups | Network traffic control |
+| GitHub Actions | CI/CD automation |
+| GitHub OIDC | Secure AWS authentication |
+| Amazon Linux 2023 | EC2 operating system |
+| Nginx | Web server |
+| HCL | Terraform configuration language |
+| PowerShell | Local administration and verification |
+
+---
+
+## 🧩 Terraform Infrastructure Modules
+
+The project follows a modular Terraform architecture to keep infrastructure configuration reusable and maintainable.
+
+### 1. Networking Module
+
+Location: `modules/networking/`
+
+Responsible for:
+
+- VPC creation.
+- Two public subnet creation across separate Availability Zones.
+- Internet Gateway configuration.
+- Public route table creation.
+- Route table associations.
+- Web Security Group configuration.
+
+### 2. Compute Module
+
+Location: `modules/compute/`
+
+Responsible for:
+
+- Amazon Linux 2023 AMI selection.
+- EC2 instance provisioning.
+- EC2 User Data configuration.
+- Nginx installation and startup.
+- IAM role and instance profile creation.
+- Elastic IP allocation and association.
+- Encrypted EBS root volume.
+- IMDSv2 enforcement.
+
+---
+
+## 🔄 CI/CD Pipeline — GitHub Actions
+
+The GitHub Actions workflow is located at:
+
+`.github/workflows/terraform.yml`
+
+The pipeline automates the Terraform deployment lifecycle.
+
+| Stage | Description |
+|---|---|
+| Checkout | Retrieves repository source code |
+| Format | Checks Terraform formatting |
+| Init | Initializes Terraform and remote backend |
+| Validate | Validates Terraform configuration |
+| Plan | Generates an execution plan |
+| Artifact | Uploads the saved Terraform plan |
+| Approval | Waits for production environment approval |
+| Apply | Applies the approved saved plan |
+| Outputs | Displays deployment information |
+| Validation | Verifies AWS resources and website availability |
+
+### Deployment Approval
+
+The pipeline uses a GitHub environment named `production`.
+
+The Apply job waits for the configured reviewer approval before applying infrastructure changes.
+
+The saved Terraform plan is uploaded as a GitHub Actions artifact with five-day retention.
+
+### AWS Authentication with OIDC
+
+GitHub Actions authenticates with AWS using OpenID Connect.
+
+This avoids storing long-lived AWS access keys in GitHub repository secrets.
+
+The IAM trust policy restricts access to the designated repository and the authorized GitHub deployment contexts.
+
+---
+
+## 🔐 Security Implementation
+
+Security is incorporated into the infrastructure design.
+
+**AWS Identity and Access Management**
+- Dedicated IAM role and instance profile for EC2.
+- Restricted IAM permissions for GitHub Actions.
+- `iam:PassRole` restricted to the project EC2 role and EC2 service.
+- GitHub OIDC authentication instead of permanent AWS access keys.
+
+**Network Security**
+- HTTP ingress on TCP port 80.
+- No inbound SSH rule.
+- Public traffic routed through the Internet Gateway.
+
+**EC2 Security**
+- IMDSv2 required.
+- Encrypted gp3 root volume.
+- Automatic termination of the root volume with the EC2 instance.
+- Nginx installed through automated User Data.
+
+**S3 Security**
+- Server-side encryption with AES256.
+- Versioning enabled.
+- All four S3 Block Public Access settings enabled.
+- Bucket ownership enforced with ACLs disabled.
+
+**Terraform State Security**
+- Remote state stored in Amazon S3.
+- Backend encryption enabled.
+- Native S3 lockfile enabled through `use_lockfile = true`.
+- State files and sensitive local configuration excluded from Git.
+
+---
+
+## 📂 Repository Structure
 
 ```text
-.
-├── .github/workflows/terraform.yml
+aws-terraform-github-actions/
+│
+├── .github/
+│   └── workflows/
+│       └── terraform.yml
+│
 ├── modules/
 │   ├── networking/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
 │   └── compute/
+│       ├── main.tf
+│       ├── variables.tf
+│       └── outputs.tf
+│
 ├── terraform-state-bootstrap/
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   └── .terraform.lock.hcl
+│
 ├── main.tf
 ├── variables.tf
 ├── outputs.tf
@@ -56,248 +284,127 @@ flowchart TD
 └── README.md
 ```
 
-## Important security notes
+---
 
-- GitHub Actions authenticates to AWS through GitHub OIDC. No long-lived AWS access keys are stored in GitHub.
-- The EC2 IAM role has no additional AWS permissions because the Nginx web server does not need AWS API access.
-- The Security Group has no SSH ingress rule.
-- The remote-state bucket has versioning, AES-256 encryption and all four S3 public-access-block settings enabled.
-- The application bucket is configured through Terraform with versioning, encryption, ownership controls and public-access protection.
-- Never commit `.tfstate`, `.tfstate.*`, `.tfplan`, local `.tfvars`, credentials or the generated `backend.hcl`.
-- The application bucket name is derived from the AWS account ID and region to provide a globally unique name.
-- The GitHub Actions IAM role is restricted to the Project 03 GitHub repository through OIDC trust conditions.
+## 📤 Terraform Outputs
 
-## Prerequisites
-
-- AWS account with appropriate permissions for VPC, EC2, EIP, S3 and IAM.
-- GitHub repository.
-- Terraform version 1.10 or later.
-- AWS CLI and Git.
-- GitHub Actions OIDC IAM role configured for the repository.
-- GitHub repository secrets and variables configured as described below.
-
-## Step 1 — Remote-state S3 bucket
-
-Terraform requires a remote-state bucket to exist before initializing the S3 backend.
-
-For this deployment, the remote-state bucket was created manually through Amazon S3 before configuring the Terraform backend.
-
-**Remote-state bucket:**
-
-```text
-guvi-project03-tfstate-416651950443-ap-south-1-an
-```
-
-The following settings were verified in AWS:
-
-- Bucket versioning: Enabled.
-- Default encryption: SSE-S3 (AES256).
-- Block Public Access: All four settings enabled.
-- Object ownership: ACLs disabled.
-
-The `terraform-state-bootstrap` directory is included as an optional Terraform-based bootstrap configuration for a new environment. Do not run its apply operation against the already existing bucket unless the bucket has first been imported into its bootstrap Terraform state.
-
-## Step 2 — Configure the Terraform remote backend
-
-The repository includes `backend.hcl.example` with the backend configuration for this deployment.
+Terraform exposes the deployment information through root outputs.
 
 ```hcl
-bucket       = "guvi-project03-tfstate-416651950443-ap-south-1-an"
-key          = "project03/terraform.tfstate"
-region       = "ap-south-1"
-encrypt      = true
-use_lockfile = true
+output "vpc_id"
+output "ec2_instance_id"
+output "elastic_ip"
+output "application_url"
+output "s3_bucket_name"
+output "public_subnet_ids"
+output "iam_role_name"
+output "security_group_id"
 ```
 
-For local initialization, copy the example file to `backend.hcl` and initialize Terraform:
+These outputs are displayed in the GitHub Actions deployment logs.
+
+---
+
+## 🛠️ Running the Project Locally
+
+### Prerequisites
+
+- AWS account.
+- AWS CLI configured with appropriate permissions.
+- Terraform 1.10.5 or compatible supported version.
+- Git.
+- GitHub repository with AWS OIDC configuration.
+
+### Step 1 — Clone the repository
 
 ```bash
-cp backend.hcl.example backend.hcl
+git clone https://github.com/gilllavish25/aws-terraform-github-actions.git
+
+cd aws-terraform-github-actions
+```
+
+### Step 2 — Configure the backend
+
+Copy the example backend file:
+
+```powershell
+Copy-Item backend.hcl.example backend.hcl
+```
+
+The example already contains this deployment's remote-state bucket configuration. The generated `backend.hcl` is excluded from Git.
+
+### Step 3 — Initialize Terraform
+
+```bash
 terraform init -backend-config=backend.hcl
 ```
 
-The generated `backend.hcl` is excluded from Git.
+### Step 4 — Format and validate
 
-Terraform 1.10 or later supports native S3 state locking through `use_lockfile = true`. The state and lock file are stored in the configured S3 bucket.
+```bash
+terraform fmt -check -recursive
 
-## Step 3 — Configure GitHub Actions AWS OIDC
-
-The GitHub Actions deployment uses OpenID Connect rather than permanent AWS access keys.
-
-The AWS OIDC provider is:
-
-```text
-token.actions.githubusercontent.com
+terraform validate
 ```
 
-The GitHub Actions IAM role is:
+### Step 5 — Review the Terraform plan
 
-```text
-GitHubActions-Terraform-Project03
+```bash
+terraform plan
 ```
 
-The trust policy restricts access to the following exact repository subjects:
+For the automated deployment, use the GitHub Actions workflow so the saved plan is reviewed and approved before Terraform Apply.
 
-```text
-repo:gilllavish25/aws-terraform-github-actions:ref:refs/heads/main
-repo:gilllavish25/aws-terraform-github-actions:environment:production
-```
+---
 
-The OIDC audience is:
+## 💰 Cost Considerations
 
-```text
-sts.amazonaws.com
-```
+This deployment uses a small `t3.micro` EC2 instance and does not create a NAT Gateway.
 
-The IAM permissions policy is:
+AWS charges may apply for:
 
-```text
-GUVI-Project03-Terraform-Permissions
-```
+- EC2 instance runtime.
+- EBS storage.
+- Elastic IP/public IPv4.
+- S3 storage and requests.
+- Data transfer.
 
-It provides permissions for the Terraform deployment resources, remote-state bucket and infrastructure validation.
+Review current AWS pricing, account credits and billing before leaving resources running.
 
-Configure the following GitHub repository settings.
+### Cleanup
 
-**Settings → Secrets and variables → Actions → Secrets**
+When the infrastructure is no longer needed:
 
-| Name | Value |
-|---|---|
-| `AWS_ROLE_ARN` | ARN of `GitHubActions-Terraform-Project03` |
+1. Review Terraform state and resources.
+2. Run `terraform destroy` from the root configuration using the same backend and variables.
+3. Empty the application S3 bucket first if it contains objects, because `force_destroy` is disabled.
+4. Verify that the project infrastructure has been destroyed.
+5. Delete the separately created remote-state bucket only after the state and lock data are no longer required.
 
-**Settings → Secrets and variables → Actions → Variables**
+The remote-state bucket was created manually and is not managed by the optional bootstrap Terraform state.
 
-| Name | Value |
-|---|---|
-| `AWS_REGION` | `ap-south-1` |
-| `TF_STATE_BUCKET` | `guvi-project03-tfstate-416651950443-ap-south-1-an` |
+---
 
-Do not store AWS access keys or secret access keys in GitHub.
+<div align="center">
 
-## Step 4 — Configure manual approval
+## 👨‍💻 About the Author
 
-The GitHub repository uses an environment named:
+**Lavish Gill**
 
-```text
-production
-```
+Aspiring DevOps Engineer | Cloud & Infrastructure Automation
 
-Configure the environment under:
+Interested in building reliable, secure and automated cloud infrastructure using modern DevOps tools and practices.
 
-**Repository Settings → Environments → production**
+[![GitHub](https://img.shields.io/badge/GitHub-gilllavish25-181717?logo=github)](https://github.com/gilllavish25)
 
-Deployment protection settings:
+[View GitHub Profile](https://github.com/gilllavish25)
 
-- Required reviewers: `gilllavish25`
-- Prevent self-review: Disabled.
-- Administrator bypass: Disabled.
+---
 
-The GitHub Actions `apply` job uses this environment. Terraform Apply must wait for the required environment approval before executing.
+### 🚀 Built with Terraform and AWS
 
-## Step 5 — GitHub Actions deployment
+**Infrastructure as Code · Automation · Cloud Engineering · CI/CD**
 
-The workflow file is:
+[🌐 Live Application](http://43.205.14.97/) · [📁 Source Repository](https://github.com/gilllavish25/aws-terraform-github-actions)
 
-```text
-.github/workflows/terraform.yml
-```
-
-The workflow runs automatically when changes are pushed to the `main` branch. It also supports manual execution through `workflow_dispatch`.
-
-The workflow contains these stages:
-
-1. Checkout.
-2. Terraform Format.
-3. Terraform Init.
-4. Terraform Validate.
-5. Terraform Plan.
-6. Upload Terraform Plan as Artifact.
-7. Manual Approval through the production environment.
-8. Terraform Apply using the saved plan.
-9. Terraform Outputs.
-10. Infrastructure Validation.
-
-The plan artifact is retained for five days.
-
-The Apply job downloads the plan generated by the Plan job and applies that saved plan after approval.
-
-## Step 6 — Terraform outputs
-
-The workflow displays the important deployment outputs:
-
-- `vpc_id`
-- `ec2_instance_id`
-- `elastic_ip`
-- `application_url`
-- `s3_bucket_name`
-- `public_subnet_ids`
-- `iam_role_name`
-- `security_group_id`
-
-These outputs provide the information needed to verify the deployed infrastructure and application endpoint.
-
-## Step 7 — Infrastructure validation
-
-After Terraform Apply, the workflow validates:
-
-- VPC exists and is available.
-- Exactly two public subnets exist in separate availability zones.
-- Internet Gateway is attached to the VPC.
-- Public route table has the required subnet associations and Internet Gateway route.
-- Security Group has HTTP-only ingress.
-- EC2 instance is running and has the expected instance profile.
-- Elastic IP is associated with the EC2 instance.
-- IAM role and instance profile exist.
-- Application S3 bucket has versioning enabled.
-- Application S3 bucket uses AES256 encryption.
-- All four public-access-block settings are enabled.
-- S3 ownership controls are configured.
-- Terraform outputs are present.
-- Application URL matches the Elastic IP.
-- Nginx landing page responds and contains the expected Project 03 title.
-
-The final browser evidence must show the application accessible through its Elastic IP.
-
-## Cost and cleanup
-
-The project uses a small `t3.micro` EC2 instance and does not create a NAT Gateway.
-
-AWS charges may apply for EC2, EBS, Elastic IP/public IPv4, S3 storage and data transfer. Review the current AWS regional pricing and available credits before deployment.
-
-When the project is no longer required:
-
-1. Review the infrastructure and Terraform state.
-2. Run `terraform destroy` from the root project using the same backend and variables.
-3. Empty the application S3 bucket if it contains objects, because the bucket is configured with `force_destroy = false`.
-4. Verify that the root infrastructure has been destroyed.
-5. Delete the remote-state bucket separately, only after the Terraform state and lock file are no longer needed.
-
-The current remote-state bucket was created manually. It is not currently managed by the `terraform-state-bootstrap` Terraform state.
-
-## GUVI evidence checklist
-
-- [ ] GitHub repository and project structure.
-- [ ] Terraform root configuration files.
-- [ ] Networking and Compute reusable modules.
-- [ ] Terraform variables and outputs.
-- [ ] Remote-state S3 bucket.
-- [ ] S3 versioning, encryption and public-access protection evidence.
-- [ ] Backend configuration with native state locking.
-- [ ] `.gitignore` showing Terraform state and plan exclusions.
-- [ ] EC2 IAM role and instance profile evidence.
-- [ ] Security Group configuration evidence.
-- [ ] EC2 User Data configuration.
-- [ ] GitHub Actions workflow YAML.
-- [ ] Terraform Format, Init and Validate logs.
-- [ ] Terraform Plan execution and downloadable plan artifact.
-- [ ] Production environment manual approval evidence.
-- [ ] Successful Terraform Apply logs.
-- [ ] Terraform Outputs evidence.
-- [ ] VPC, two public subnets, Internet Gateway and route-table evidence.
-- [ ] Running EC2 instance and associated Elastic IP evidence.
-- [ ] Application S3 configuration evidence.
-- [ ] IAM role and Security Group validation evidence.
-- [ ] Browser screenshot of the working landing page through the Elastic IP.
-- [ ] Final application URL.
-
-**Project completion must only be declared after all applicable GUVI requirements have been successfully verified with actual execution results and evidence.**
+</div>
